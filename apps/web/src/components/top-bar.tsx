@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { Icon } from "./icon";
 import { SessionWatcher } from "./session-watcher";
 import { TopBarMenu } from "./top-bar-menu";
 
@@ -20,6 +22,10 @@ export function TopBar() {
         </span>
         Organization
       </strong>
+      <Link className="btn btn-ghost" href="/stocks">
+        <Icon name="search" />
+        <span>Search stocks</span>
+      </Link>
       <TopBarMenu />
       <SessionWatcher />
     </header>

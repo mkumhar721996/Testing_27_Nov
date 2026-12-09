@@ -17,6 +17,17 @@ describe("resolveAccess", () => {
     });
   });
 
+  it("protects the stock search page and its API paths", () => {
+    expect(resolveAccess({ pathname: "/stocks", hasSession: false, hasMarker: false })).toEqual({
+      action: "redirect",
+      to: "/signin",
+      clearMarker: false,
+    });
+    expect(
+      resolveAccess({ pathname: "/api/securities/search", hasSession: false, hasMarker: false }),
+    ).toEqual({ action: "unauthorized", clearMarker: false });
+  });
+
   it("sends an expired session to Sign in with the session ended message", () => {
     expect(resolveAccess({ pathname: "/organizations", hasSession: false, hasMarker: true })).toEqual({
       action: "redirect",

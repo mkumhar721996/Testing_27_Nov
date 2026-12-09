@@ -43,6 +43,12 @@ describe("Sign in page", () => {
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
   });
 
+  it("shows no search field to a signed-out visitor", async () => {
+    await renderPage({});
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
+    expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+  });
+
   it("shows the error rather than a notice when both are given", async () => {
     await renderPage({ error: "signin-failed", reason: "session-ended" });
     expect(screen.getByRole("alert")).toBeInTheDocument();

@@ -17,3 +17,18 @@ Every route except `/health` needs an Auth0 access token (`Authorization: Bearer
 - `AUTH0_ROLES_CLAIM` (default `https://bnts.example/roles`): claim holding the user's role, one of `wfc_admin`, `fundraising_consultant`, `org_admin`, `org_staff`.
 
 `GET /me` returns the signed-in user's `sub` and `role`.
+
+## Loading securities
+
+Stock search reads the `securities` table. Create it, then load a normalised CSV
+(`ticker,name,security_type,exchange`; `security_type` is one of `common_stock`, `etf`, `preferred`,
+`other`; `exchange` is one of `NYSE`, `Nasdaq`, `OTC`, `other`):
+
+- `psql "$DATABASE_URL" -f migrations/001_securities.sql`
+- `uv run python scripts/load_securities.py securities.csv`
+
+The loader upserts on `ticker`, so it is safe to re-run, and rejects an unknown type or exchange.
+All rows are stored; the API only returns NYSE/Nasdaq common stocks and ETFs. Search returns nothing
+until a CSV is loaded.
+
+`GET /securities/search?q=` and `GET /securities/{ticker}` need a signed-in user (any role).

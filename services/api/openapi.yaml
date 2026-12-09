@@ -32,7 +32,74 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /securities/search:
+    get:
+      summary: Search NYSE and Nasdaq common stocks and ETFs by ticker prefix or company name
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: q
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 64
+      responses:
+        "200":
+          description: Up to 25 matching securities; an empty list when nothing matched
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Security"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "422":
+          description: Blank or over-long search text
+  /securities/{ticker}:
+    get:
+      summary: One eligible security by ticker
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: ticker
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The security
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Security"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: No such security, or it is not an NYSE/Nasdaq common stock or ETF
 components:
+  schemas:
+    Security:
+      type: object
+      required: [ticker, name, security_type, exchange]
+      properties:
+        ticker:
+          type: string
+        name:
+          type: string
+        security_type:
+          type: string
+          enum: [common_stock, etf]
+        exchange:
+          type: string
+          enum: [NYSE, Nasdaq]
   securitySchemes:
     bearerAuth:
       type: http
