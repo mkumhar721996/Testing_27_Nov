@@ -5,7 +5,7 @@ from app.auth import CurrentUser, get_current_user
 from app.main import app
 from app.routers.securities import get_security_repository
 from app.securities.models import Security
-from app.securities.repository import PostgresSecurityRepository
+from app.securities.repository import PostgresSecurityRepository, _escape_like
 
 # (ticker, name, security_type, exchange) — the whole master, eligible or not.
 ROWS = [
@@ -86,8 +86,37 @@ def test_exact_ticker_comes_first(client):
     assert search(client, "apple").json()[0]["ticker"] == "AAPL"
 
 
-def test_wildcard_matches_nothing(client):
-    assert search(client, "%").json() == []
+@pytest.mark.parametrize(
+    "raw, escaped",
+    [("%", "\\%"), ("_", "\\_"), ("\\", "\\\\"), ("a%b_c\\", "a\\%b\\_c\\\\"), ("apple", "apple")],
+)
+def test_escape_like_neutralises_wildcards(raw, escaped):
+    assert _escape_like(raw) == escaped
+
+
+def test_postgres_search_binds_escaped_term(monkeypatch):
+    calls = []
+
+    class FakeConn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *exc):
+            return False
+
+        def execute(self, sql, params):
+            calls.append((sql, params))
+            return self
+
+        def fetchall(self):
+            return []
+
+    monkeypatch.setattr("app.securities.repository.db.connect", lambda: FakeConn())
+    PostgresSecurityRepository().search("50%_Off", 10)
+    sql, params = calls[0]
+    assert sql == PostgresSecurityRepository.SEARCH_SQL
+    assert params["term"] == "50\\%\\_off"
+    assert params["raw"] == "50%_off"
 
 
 def test_preferred_share_not_returned(client):
