@@ -27,12 +27,131 @@ paths:
                     type: string
                   role:
                     type: string
-                    enum: [wfc_admin, fundraising_consultant, org_admin, org_staff]
+                    enum:
+                      [wfc_admin, fundraising_consultant, org_admin, org_staff, end_user, agent, admin]
         "401":
           description: Missing, invalid or expired token
         "403":
-          description: Valid token without any of the four roles
+          description: Valid token without any known role
+  /policies:
+    get:
+      summary: Policies the caller may view (end user - own, agent - assigned, admin - all)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Policies in the caller's scope
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Policy"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: >-
+            Role without policy access, or an end user with no policy
+            (detail "No policy found for this account")
+  /policies/{policy_id}:
+    get:
+      summary: One policy in the caller's scope
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: policy_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The policy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Policy"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Role without policy access, or an end user with no policy
+        "404":
+          description: No such policy in the caller's scope (also another customer's or a reassigned one)
+  /payments:
+    get:
+      summary: Payments on the policies in the caller's scope
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Payments in the caller's scope
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Payment"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: >-
+            Role without policy access, or an end user with no policy
+            (detail "No policy found for this account")
+  /customers:
+    get:
+      summary: All customers (admin only)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every customer
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Customer"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Caller is not an admin
 components:
+  schemas:
+    Customer:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    Policy:
+      type: object
+      required: [id, customer_id, number, status]
+      properties:
+        id:
+          type: string
+        customer_id:
+          type: string
+        number:
+          type: string
+        status:
+          type: string
+    Payment:
+      type: object
+      required: [id, policy_id, amount_cents, paid_on, status]
+      properties:
+        id:
+          type: string
+        policy_id:
+          type: string
+        amount_cents:
+          type: integer
+        paid_on:
+          type: string
+          format: date
+        status:
+          type: string
   securitySchemes:
     bearerAuth:
       type: http

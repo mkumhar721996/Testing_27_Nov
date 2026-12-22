@@ -11,7 +11,18 @@ from app.config import settings
 
 _bearer = HTTPBearer(auto_error=False)
 
-ROLES = ("wfc_admin", "fundraising_consultant", "org_admin", "org_staff")
+# A token carrying several roles resolves to the first match here, so end_user
+# (least privileged) wins over agent, and agent over admin.
+ROLES = (
+    "wfc_admin",
+    "fundraising_consultant",
+    "org_admin",
+    "org_staff",
+    "end_user",
+    "agent",
+    "admin",
+)
+POLICY_ROLES = ("end_user", "agent", "admin")
 
 
 class CurrentUser(BaseModel):
@@ -60,3 +71,9 @@ def get_current_user(
     if role is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No permitted role")
     return CurrentUser(sub=claims["sub"], role=role)
+
+
+def require_policy_role(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
+    if user.role not in POLICY_ROLES:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No permitted role")
+    return user
