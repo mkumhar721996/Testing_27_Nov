@@ -1,6 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { resolveAccess } from "./session-guard";
 
+describe("stock search paths", () => {
+  it("protects the search page and its API routes", () => {
+    expect(resolveAccess({ pathname: "/stocks", hasSession: false, hasMarker: false })).toEqual({
+      action: "redirect",
+      to: "/signin",
+      clearMarker: false,
+    });
+    expect(
+      resolveAccess({ pathname: "/api/securities/search", hasSession: false, hasMarker: false }),
+    ).toEqual({ action: "unauthorized", clearMarker: false });
+  });
+});
+
 describe("resolveAccess", () => {
   it("allows a signed-in user", () => {
     expect(resolveAccess({ pathname: "/organizations", hasSession: true, hasMarker: true })).toEqual({

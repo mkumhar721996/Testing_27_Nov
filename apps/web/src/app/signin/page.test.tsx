@@ -26,6 +26,11 @@ describe("Sign in page", () => {
     expect(screen.getByRole("alert")).toHaveTextContent("Sign-in failed.");
   });
 
+  it("shows no search field to a signed-out visitor", async () => {
+    await renderPage({});
+    expect(screen.queryByRole("search")).not.toBeInTheDocument();
+  });
+
   it("renders the signed out notice", async () => {
     await renderPage({ reason: "signed-out" });
     expect(screen.getByRole("status")).toHaveTextContent("You signed out.");

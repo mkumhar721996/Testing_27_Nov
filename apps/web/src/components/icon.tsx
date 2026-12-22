@@ -1,4 +1,4 @@
-type IconName = "clock" | "check" | "flag" | "user";
+type IconName = "clock" | "check" | "flag" | "user" | "search";
 
 export function Icon({ name }: { name: IconName }) {
   return (
