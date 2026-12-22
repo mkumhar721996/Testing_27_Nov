@@ -32,6 +32,84 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /stocks/{symbol}/quote:
+    get:
+      summary: Delayed quote with day figures; a provider outage is still 200 with freshness stale or unavailable
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z.\\-]{1,10}$" } }
+      responses:
+        "200":
+          description: The quote
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [symbol, market_state, freshness]
+                properties:
+                  symbol: { type: string }
+                  name: { type: [string, "null"] }
+                  exchange: { type: [string, "null"] }
+                  security_type: { type: [string, "null"] }
+                  currency: { type: [string, "null"] }
+                  market_state: { type: string, enum: [open, closed] }
+                  freshness: { type: string, enum: [delayed, last_close, stale, unavailable] }
+                  delay_minutes: { type: [integer, "null"] }
+                  price: { type: [number, "null"] }
+                  change: { type: [number, "null"] }
+                  change_pct: { type: [number, "null"] }
+                  as_of: { type: [string, "null"], format: date-time }
+                  day:
+                    type: [object, "null"]
+                    properties:
+                      open: { type: number }
+                      high: { type: number }
+                      low: { type: number }
+                      previous_close: { type: number }
+                      volume: { type: integer }
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Unknown symbol
+        "422":
+          description: Malformed symbol
+  /stocks/{symbol}/history:
+    get:
+      summary: Price history for one chart range
+      security:
+        - bearerAuth: []
+      parameters:
+        - { name: symbol, in: path, required: true, schema: { type: string, pattern: "^[A-Za-z.\\-]{1,10}$" } }
+        - { name: range, in: query, required: true, schema: { type: string, enum: ["1D", "1W", "1M", "1Y", "5Y"] } }
+      responses:
+        "200":
+          description: Closing prices, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [symbol, range, market_state, freshness, points]
+                properties:
+                  symbol: { type: string }
+                  range: { type: string, enum: ["1D", "1W", "1M", "1Y", "5Y"] }
+                  market_state: { type: string, enum: [open, closed] }
+                  freshness: { type: string, enum: [delayed, last_close, stale, unavailable] }
+                  as_of: { type: [string, "null"], format: date-time }
+                  points:
+                    type: array
+                    items:
+                      type: object
+                      required: [t, close]
+                      properties:
+                        t: { type: string, format: date-time }
+                        close: { type: number }
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Unknown symbol
+        "422":
+          description: Malformed symbol or unknown range
 components:
   securitySchemes:
     bearerAuth:

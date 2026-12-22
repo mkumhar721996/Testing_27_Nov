@@ -17,3 +17,13 @@ Every route except `/health` needs an Auth0 access token (`Authorization: Bearer
 - `AUTH0_ROLES_CLAIM` (default `https://bnts.example/roles`): claim holding the user's role, one of `wfc_admin`, `fundraising_consultant`, `org_admin`, `org_staff`.
 
 `GET /me` returns the signed-in user's `sub` and `role`.
+
+## Market data settings
+
+`GET /stocks/{symbol}/quote` and `GET /stocks/{symbol}/history?range=1D|1W|1M|1Y|5Y` need a token too.
+A provider outage is still HTTP 200 (`freshness` is `stale` or `unavailable`); only an unknown symbol is 404.
+
+- `REDIS_URL` (default `redis://localhost:6379/0`): cache for fresh quotes and the last known quote.
+- `MARKET_DATA_PROVIDER` (default empty): `alpha_vantage`; empty means every price is `unavailable`.
+- `MARKET_DATA_API_KEY` (default empty): the provider key, from the environment only.
+- `MARKET_DATA_STALE_AFTER_MINUTES` (default 30): tolerance beyond the 15-minute delay before a quote is `stale`.
