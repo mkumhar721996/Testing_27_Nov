@@ -1,0 +1,8 @@
+import { forward } from "../proxy";
+
+export const dynamic = "force-dynamic";
+
+export async function GET(_request: Request, { params }: { params: Promise<{ ticker: string }> }) {
+  const { ticker } = await params;
+  return forward(`/securities/${encodeURIComponent(ticker)}`);
+}
