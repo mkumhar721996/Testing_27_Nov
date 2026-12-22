@@ -1,3 +1,5 @@
+import re
+import sqlite3
 import time
 
 import jwt
@@ -5,10 +7,9 @@ import pytest
 from cryptography.hazmat.primitives.asymmetric import rsa
 from fastapi.testclient import TestClient
 
-from app import auth
+from app import auth, db
 from app.config import settings
 from app.main import app
-from app.securities.models import Security
 from app.securities.repository import PostgresSecurityRepository, get_security_repository
 
 ROLES_CLAIM = "https://bnts.example/roles"
@@ -26,28 +27,28 @@ ROWS = [
 ]
 
 
-class InMemoryRepository:
-    """Applies the same eligibility and matching rules as the SQL, over ROWS."""
+class SqliteConnection:
+    """Runs the repository's real SQL on SQLite, translating only psycopg's placeholder style."""
 
-    def _eligible(self):
-        return [
-            Security(ticker=t, name=n, security_type=st, exchange=ex)
-            for t, n, st, ex in ROWS
-            if ex in ("NYSE", "Nasdaq") and st in ("common_stock", "etf")
-        ]
+    def __init__(self):
+        self._conn = sqlite3.connect(":memory:")
+        self._conn.execute(
+            "create table securities (id integer primary key, ticker text not null unique,"
+            " name text not null, security_type text not null, exchange text not null)"
+        )
+        self._conn.executemany(
+            "insert into securities (ticker, name, security_type, exchange) values (?, ?, ?, ?)",
+            ROWS,
+        )
 
-    def search(self, query, limit):
-        term = query.lower()
-        hits = [
-            s
-            for s in self._eligible()
-            if s.ticker.lower().startswith(term) or term in s.name.lower()
-        ]
-        hits.sort(key=lambda s: (s.ticker.lower() != term, not s.ticker.lower().startswith(term)))
-        return hits[:limit]
+    def __enter__(self):
+        return self
 
-    def get(self, ticker):
-        return next((s for s in self._eligible() if s.ticker == ticker.upper()), None)
+    def __exit__(self, *exc):
+        return False
+
+    def execute(self, sql, params):
+        return self._conn.execute(re.sub(r"%\((\w+)\)s", r":\1", sql).replace("%%", "%"), params)
 
 
 @pytest.fixture(scope="module")
@@ -68,7 +69,8 @@ def anon_client(private_key, monkeypatch):
     monkeypatch.setattr(settings, "auth0_audience", AUDIENCE)
     monkeypatch.setattr(settings, "auth0_roles_claim", ROLES_CLAIM)
     monkeypatch.setattr(auth, "_jwk_client", lambda: StubJwkClient())
-    app.dependency_overrides[get_security_repository] = lambda: InMemoryRepository()
+    monkeypatch.setattr(db, "connect", lambda: SqliteConnection())
+    app.dependency_overrides[get_security_repository] = lambda: PostgresSecurityRepository()
     yield TestClient(app)
     app.dependency_overrides.clear()
 
@@ -141,6 +143,7 @@ def test_exact_ticker_ranks_first(client):
 
 def test_wildcard_query_does_not_return_everything(client):
     assert tickers(client, "%") == []
+    assert tickers(client, "_") == []
 
 
 def test_preferred_share_not_returned(client):
