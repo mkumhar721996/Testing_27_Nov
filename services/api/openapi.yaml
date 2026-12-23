@@ -32,7 +32,84 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /market/overview:
+    get:
+      summary: Indices and top movers, about 15 minutes delayed (last close when the market is closed)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: One consistent snapshot of the three indices and the top gainers and losers
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MarketOverview"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "503":
+          description: Market data is not available
 components:
+  schemas:
+    IndexQuote:
+      type: object
+      required: [name, value, change_percent, as_of]
+      properties:
+        name:
+          type: string
+        value:
+          type: number
+        change_percent:
+          type: number
+        as_of:
+          type: string
+          format: date-time
+    Security:
+      type: object
+      required: [ticker, name, exchange, type, price, change_percent, as_of]
+      properties:
+        ticker:
+          type: string
+        name:
+          type: string
+        exchange:
+          type: string
+          enum: [NYSE, Nasdaq]
+        type:
+          type: string
+          enum: [Common stock, ETF]
+        price:
+          type: number
+        change_percent:
+          type: number
+        as_of:
+          type: string
+          format: date-time
+    MarketOverview:
+      type: object
+      required: [market_state, delay_minutes, as_of, indices, gainers, losers]
+      properties:
+        market_state:
+          type: string
+          enum: [open, closed]
+        delay_minutes:
+          type: [integer, "null"]
+        as_of:
+          type: string
+          format: date-time
+        indices:
+          type: array
+          items:
+            $ref: "#/components/schemas/IndexQuote"
+        gainers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Security"
+        losers:
+          type: array
+          items:
+            $ref: "#/components/schemas/Security"
   securitySchemes:
     bearerAuth:
       type: http
