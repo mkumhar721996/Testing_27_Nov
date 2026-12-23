@@ -17,6 +17,15 @@ describe("resolveAccess", () => {
     });
   });
 
+  it("allows the public provider catalog without a session", () => {
+    for (const pathname of ["/providers", "/providers/12"]) {
+      expect(resolveAccess({ pathname, hasSession: false, hasMarker: false })).toEqual({ action: "allow" });
+    }
+    expect(resolveAccess({ pathname: "/providersx", hasSession: false, hasMarker: false }).action).toBe(
+      "redirect",
+    );
+  });
+
   it("sends an expired session to Sign in with the session ended message", () => {
     expect(resolveAccess({ pathname: "/organizations", hasSession: false, hasMarker: true })).toEqual({
       action: "redirect",

@@ -45,6 +45,12 @@ describe("middleware", () => {
     }
   });
 
+  it("lets a visitor without a session browse the provider catalog", async () => {
+    getSession.mockResolvedValue(null);
+    const res = await middleware(request("/providers?category=cleaning"));
+    expect(res.headers.get("location")).toBeNull();
+  });
+
   it("answers an API call after expiry with 401 instead of a redirect", async () => {
     getSession.mockResolvedValue(null);
     for (const cookie of ["bnts_signed_in=1", undefined]) {
