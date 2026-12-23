@@ -32,7 +32,58 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /sketch:
+    post:
+      summary: Turn an uploaded image into a line drawing (nothing is stored)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+              description: Raw PNG, JPEG or WebP bytes, at most 10 MiB
+      responses:
+        "200":
+          description: The line drawing
+          content:
+            image/png:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "413":
+          description: File over the size limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SketchError"
+        "415":
+          description: File type is not PNG, JPEG or WebP (detected from content)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SketchError"
+        "422":
+          description: File cannot be read as an image
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SketchError"
 components:
+  schemas:
+    SketchError:
+      type: object
+      required: [code]
+      properties:
+        code:
+          type: string
+          enum: [too_large, unsupported_type, unreadable]
   securitySchemes:
     bearerAuth:
       type: http

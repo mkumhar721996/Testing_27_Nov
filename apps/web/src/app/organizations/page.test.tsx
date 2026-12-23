@@ -10,4 +10,9 @@ describe("Organizations page", () => {
     render(<OrganizationsPage />);
     expect(screen.getByRole("heading", { name: "Organizations" })).toBeInTheDocument();
   });
+
+  it("links to the sketch page", () => {
+    render(<OrganizationsPage />);
+    expect(screen.getByRole("link", { name: "Create a sketch" })).toHaveAttribute("href", "/sketch");
+  });
 });

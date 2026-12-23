@@ -7,6 +7,9 @@ export default function OrganizationsPage() {
       <main className="container page">
         <div className="page-header">
           <h1 className="page-title">Organizations</h1>
+          <a href="/sketch" className="btn btn-secondary">
+            Create a sketch
+          </a>
         </div>
         <div className="page-body">
           <div className="empty-state">
