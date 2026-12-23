@@ -12,6 +12,10 @@ class DuplicatePostcode(Exception):
     pass
 
 
+class StaleChange(Exception):
+    """The service was edited after the change being approved was reviewed."""
+
+
 @dataclass(frozen=True)
 class Provider:
     id: UUID
@@ -80,7 +84,10 @@ class ListingRepository(Protocol):
     def remove_service(self, provider_id: UUID, service_id: UUID) -> bool: ...
     def add_postcode(self, provider_id: UUID, code: str) -> PostcodeRecord: ...
     def remove_postcode(self, provider_id: UUID, code: str) -> bool: ...
-    def approve_service(self, service_id: UUID) -> bool: ...
+    def approve_service(self, service_id: UUID, name: str, price: Decimal) -> bool:
+        """Publish the reviewed name and price; raise StaleChange if they are no longer saved."""
+        ...
+
     def approve_postcode(self, provider_id: UUID, code: str) -> bool: ...
     def search(self, service: str, postcode: str) -> list[Listing]: ...
     def record_booking(
@@ -161,10 +168,12 @@ class InMemoryListingRepository:
     def remove_postcode(self, provider_id: UUID, code: str) -> bool:
         return self._postcodes.pop((provider_id, code), None) is not None
 
-    def approve_service(self, service_id: UUID) -> bool:
+    def approve_service(self, service_id: UUID, name: str, price: Decimal) -> bool:
         current = self._services.get(service_id)
         if current is None:
             return False
+        if (current.name, current.price) != (name, price):
+            raise StaleChange(service_id)
         self._services[service_id] = replace(
             current, approved_name=current.name, approved_price=current.price
         )

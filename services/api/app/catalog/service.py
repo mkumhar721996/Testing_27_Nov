@@ -77,8 +77,8 @@ def remove_postcode(repo: ListingRepository, owner_sub: str, code: str) -> None:
         raise ListingNotFound(code)
 
 
-def approve_service(repo: ListingRepository, service_id: UUID) -> None:
-    if not repo.approve_service(service_id):
+def approve_service(repo: ListingRepository, service_id: UUID, name: str, price: Decimal) -> None:
+    if not repo.approve_service(service_id, name, price):
         raise ListingNotFound(service_id)
 
 

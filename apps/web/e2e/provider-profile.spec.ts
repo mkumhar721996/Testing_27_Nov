@@ -7,8 +7,9 @@ test("the provider profile without a session lands on Sign in", async ({ page })
 
 // The full path needs the API with a migrated database and a signed-in provider whose profile
 // row exists. Save that session with `playwright codegen --save-storage` and point
-// E2E_PROVIDER_STATE at the file; without it this test fails on the sign-in redirect.
+// E2E_PROVIDER_STATE at the file; without it these tests are skipped.
 test.describe("signed-in provider", () => {
+  test.skip(!process.env.E2E_PROVIDER_STATE, "E2E_PROVIDER_STATE is not set");
   test.use({ storageState: process.env.E2E_PROVIDER_STATE });
 
   test("adds, validates and removes a service and a postcode", async ({ page }) => {

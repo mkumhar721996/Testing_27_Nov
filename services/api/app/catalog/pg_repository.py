@@ -12,6 +12,7 @@ from app.catalog.repository import (
     PostcodeRecord,
     Provider,
     ServiceRecord,
+    StaleChange,
 )
 
 _SERVICE_COLUMNS = "id, provider_id, name, price, approved_name, approved_price"
@@ -112,14 +113,21 @@ class PgListingRepository:
             )
         return cur.rowcount == 1
 
-    def approve_service(self, service_id: UUID) -> bool:
+    def approve_service(self, service_id: UUID, name: str, price: Decimal) -> bool:
         with self._connect() as conn:
             cur = conn.execute(
                 "update provider_services set approved_name = name, approved_price = price"
-                " where id = %s",
-                (service_id,),
+                " where id = %s and name = %s and price = %s",
+                (service_id, name, price),
             )
-        return cur.rowcount == 1
+            if cur.rowcount == 1:
+                return True
+            exists = conn.execute(
+                "select 1 from provider_services where id = %s", (service_id,)
+            ).fetchone()
+        if exists:
+            raise StaleChange(service_id)
+        return False
 
     def approve_postcode(self, provider_id: UUID, code: str) -> bool:
         with self._connect() as conn:

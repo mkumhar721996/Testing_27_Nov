@@ -2,18 +2,31 @@
 
 from decimal import Decimal
 from pathlib import Path
+from uuid import UUID
 
 import psycopg
 import pytest
 
 from app.catalog.pg_repository import PgListingRepository
-from app.catalog.repository import DuplicatePostcode, DuplicateService, InMemoryListingRepository
+from app.catalog.repository import (
+    DuplicatePostcode,
+    DuplicateService,
+    InMemoryListingRepository,
+    StaleChange,
+)
 from app.config import settings
 
 MIGRATIONS = Path(__file__).resolve().parent.parent / "migrations"
 
 
 def _postgres_or_skip():
+    # The fixture truncates tables, so only ever run against a database named for testing.
+    if (
+        not psycopg.conninfo.conninfo_to_dict(settings.database_url)
+        .get("dbname", "")
+        .endswith("_test")
+    ):
+        pytest.skip("settings.database_url must name a database ending in _test; it is truncated")
     try:
         conn = psycopg.connect(settings.database_url, connect_timeout=2)
     except psycopg.OperationalError:
@@ -40,7 +53,7 @@ def live_listing(repo):
     p = repo.create_provider("auth0|p1", "Harbour")
     svc = repo.add_service(p.id, "Clean", Decimal("90.00"))
     repo.add_postcode(p.id, "2000")
-    repo.approve_service(svc.id)
+    repo.approve_service(svc.id, svc.name, svc.price)
     repo.approve_postcode(p.id, "2000")
     return p, svc
 
@@ -109,7 +122,7 @@ def test_pending_flags(repo):
     repo.add_postcode(p.id, "2000")
     assert repo.list_services(p.id)[0].pending is True
     assert repo.list_postcodes(p.id)[0].pending is True
-    repo.approve_service(svc.id)
+    repo.approve_service(svc.id, svc.name, svc.price)
     repo.approve_postcode(p.id, "2000")
     assert repo.list_services(p.id)[0].pending is False
     assert repo.list_postcodes(p.id)[0].pending is False
@@ -121,15 +134,30 @@ def test_pending_price_change_is_not_shown_until_approved(repo, live_listing):
     p, svc = live_listing
     repo.update_service(p.id, svc.id, "Clean", Decimal("95.00"))
     assert repo.search("Clean", "2000")[0].price == Decimal("90.00")
-    repo.approve_service(svc.id)
+    repo.approve_service(svc.id, "Clean", Decimal("95.00"))
     assert repo.search("Clean", "2000")[0].price == Decimal("95.00")
+
+
+def test_approval_of_a_service_edited_after_review_is_refused(repo, live_listing):
+    p, svc = live_listing
+    repo.update_service(p.id, svc.id, "Clean", Decimal("95.00"))
+    repo.update_service(p.id, svc.id, "Clean", Decimal("500.00"))
+    with pytest.raises(StaleChange):
+        repo.approve_service(svc.id, "Clean", Decimal("95.00"))
+    assert repo.search("Clean", "2000")[0].price == Decimal("90.00")
+    assert repo.approve_service(svc.id, "Clean", Decimal("500.00")) is True
+
+
+def test_approving_an_unknown_service_returns_false(repo):
+    missing = UUID("00000000-0000-0000-0000-000000000000")
+    assert repo.approve_service(missing, "Clean", Decimal("90.00")) is False
 
 
 def test_new_service_is_invisible_until_approved(repo, live_listing):
     p, _ = live_listing
     new = repo.add_service(p.id, "Windows", Decimal("50.00"))
     assert repo.search("Windows", "2000") == []
-    repo.approve_service(new.id)
+    repo.approve_service(new.id, new.name, new.price)
     assert [x.provider_id for x in repo.search("windows", "2000")] == [p.id]
 
 
@@ -178,7 +206,7 @@ def test_booking_keeps_its_price_when_the_service_is_repriced(repo, live_listing
     p, svc = live_listing
     b = repo.record_booking(p.id, "auth0|c1", "Clean", Decimal("90.00"), "2000")
     repo.update_service(p.id, svc.id, "Clean", Decimal("120.00"))
-    repo.approve_service(svc.id)
+    repo.approve_service(svc.id, "Clean", Decimal("120.00"))
     assert repo.get_booking(b.id) == b
 
 

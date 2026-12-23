@@ -83,7 +83,7 @@ def test_profile_stays_200_with_listed_in_search_false_after_last_removal(
         "/provider/services", json={"name": "Clean", "price": "90"}, headers=provider_headers
     ).json()["id"]
     client.post("/provider/postcodes", json={"code": "2000"}, headers=provider_headers)
-    repo.approve_service(UUID(sid))
+    repo.approve_service(UUID(sid), "Clean", Decimal("90.00"))
     repo.approve_postcode(provider.id, "2000")
     assert _profile(client, provider_headers)["listed_in_search"] is True
     client.delete(f"/provider/services/{sid}", headers=provider_headers)
