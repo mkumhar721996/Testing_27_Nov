@@ -32,7 +32,126 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /stocks/{symbol}/quote:
+    get:
+      summary: Delayed quote for one stock, with the day's figures
+      description: >
+        Always 200 for a known symbol. A stale or unavailable price is reported through
+        `freshness` (price is null when unavailable), never as an error status.
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/symbol"
+      responses:
+        "200":
+          description: The quote
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QuoteResponse"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: Unknown symbol
+        "422":
+          description: Malformed symbol
+  /stocks/{symbol}/history:
+    get:
+      summary: Price history for one stock over a range
+      security:
+        - bearerAuth: []
+      parameters:
+        - $ref: "#/components/parameters/symbol"
+        - name: range
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [1D, 1W, 1M, 1Y, 5Y]
+      responses:
+        "200":
+          description: The price points, oldest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HistoryResponse"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: Unknown symbol
+        "422":
+          description: Malformed symbol or unknown range
 components:
+  parameters:
+    symbol:
+      name: symbol
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: "^[A-Za-z.\\-]{1,10}$"
+  schemas:
+    DayFigures:
+      type: object
+      required: [open, high, low, previous_close, volume]
+      properties:
+        open: { type: number }
+        high: { type: number }
+        low: { type: number }
+        previous_close: { type: number }
+        volume: { type: integer }
+    QuoteResponse:
+      type: object
+      required:
+        - symbol
+        - name
+        - exchange
+        - security_type
+        - currency
+        - market_state
+        - freshness
+        - delay_minutes
+        - price
+        - change
+        - change_pct
+        - as_of
+        - day
+      properties:
+        symbol: { type: string }
+        name: { type: [string, "null"] }
+        exchange: { type: [string, "null"] }
+        security_type: { type: [string, "null"] }
+        currency: { type: string }
+        market_state: { type: string, enum: [open, closed] }
+        freshness: { type: string, enum: [delayed, last_close, stale, unavailable] }
+        delay_minutes: { type: [integer, "null"] }
+        price: { type: [number, "null"] }
+        change: { type: [number, "null"] }
+        change_pct: { type: [number, "null"] }
+        as_of: { type: [string, "null"], format: date-time }
+        day:
+          oneOf:
+            - $ref: "#/components/schemas/DayFigures"
+            - type: "null"
+    HistoryResponse:
+      type: object
+      required: [symbol, range, freshness, points]
+      properties:
+        symbol: { type: string }
+        range: { type: string, enum: [1D, 1W, 1M, 1Y, 5Y] }
+        freshness: { type: string, enum: [fresh, stale, unavailable] }
+        points:
+          type: array
+          items:
+            type: object
+            required: [t, close]
+            properties:
+              t: { type: string, format: date-time }
+              close: { type: number }
   securitySchemes:
     bearerAuth:
       type: http
