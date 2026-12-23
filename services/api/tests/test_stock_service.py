@@ -104,6 +104,14 @@ def test_closed_market_returns_last_close_with_timestamp(service, clock, provide
     assert r.delay_minutes is None
 
 
+def test_closed_market_with_quote_from_last_regular_bar_is_last_close(service, clock, provider):
+    clock.set("2026-12-22T23:00:00Z")  # 18:00 ET
+    provider.quote = make_quote(as_of="2026-12-22T21:00:00Z")  # end of the 15:55 bar
+    r = service.get_quote("AAPL")
+    assert (r.market_state, r.freshness) == ("closed", "last_close")
+    assert r.as_of == datetime(2026, 12, 22, 21, 0, tzinfo=UTC)
+
+
 def test_response_carries_identity_and_day_figures(service):
     r = service.get_quote("aapl")
     assert (r.symbol, r.name, r.exchange, r.security_type, r.currency) == (

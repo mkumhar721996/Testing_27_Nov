@@ -1,7 +1,10 @@
 // The market overview (STORY-043) has no route yet; point this at it once it does.
 export const MARKET_OVERVIEW_HREF = "/organizations";
 
-export type StockRange = "1D" | "1W" | "1M" | "1Y" | "5Y";
+/** Mirrors the API's symbol path pattern, so nothing else reaches an upstream URL. */
+export const isValidSymbol = (symbol: string): boolean => /^[A-Za-z.-]{1,10}$/.test(symbol) && !/^\.+$/.test(symbol);
+
+export type StockRange ="1D" | "1W" | "1M" | "1Y" | "5Y";
 
 export const STOCK_RANGES: { id: StockRange; label: string; ariaLabel: string }[] = [
   { id: "1D", label: "1D", ariaLabel: "1 day" },

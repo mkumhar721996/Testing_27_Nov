@@ -39,7 +39,15 @@ function geometry(points: HistoryPoint[]) {
   return { lo, hi, line, ref: y(closes[0]).toFixed(1) };
 }
 
-export function PriceChart({ symbol, initial }: { symbol: string; initial: HistoryResponse }) {
+export function PriceChart({
+  symbol,
+  initial,
+  marketClosed = false,
+}: {
+  symbol: string;
+  initial: HistoryResponse;
+  marketClosed?: boolean;
+}) {
   const headingId = useId();
   const [range, setRange] = useState<StockRange>(initial.range);
   const [history, setHistory] = useState<HistoryResponse>(initial);
@@ -66,10 +74,12 @@ export function PriceChart({ symbol, initial }: { symbol: string; initial: Histo
     }
   }
 
+  const rangeLabel =
+    range === "1D" && marketClosed ? "Last trading day, 9:30 AM to 4:00 PM" : RANGE_LABEL[range];
   const points = history.points;
   const shape = points.length > 0 ? geometry(points) : null;
   const change = points.length > 1 ? (points[points.length - 1].close / points[0].close - 1) * 100 : 0;
-  const description = `${RANGE_LABEL[range]}: price ${change >= 0 ? "rose" : "fell"} about ${Math.abs(change).toFixed(1)} percent`;
+  const description = `${rangeLabel}: price ${change >= 0 ? "rose" : "fell"} about ${Math.abs(change).toFixed(1)} percent`;
 
   let body;
   if (loading) {
@@ -127,7 +137,7 @@ export function PriceChart({ symbol, initial }: { symbol: string; initial: Histo
       <div className="card-head">
         <div>
           <h2 id={headingId}>Price history</h2>
-          <p className="text-sm text-muted">{RANGE_LABEL[range]}</p>
+          <p className="text-sm text-muted">{rangeLabel}</p>
         </div>
         <div className="range-control" role="group" aria-label="Chart range">
           {STOCK_RANGES.map((r) => (

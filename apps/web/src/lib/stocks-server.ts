@@ -42,6 +42,7 @@ export async function getQuote(symbol: string): Promise<QuoteResponse | null> {
     return await apiGet<QuoteResponse>(`/stocks/${encodeURIComponent(symbol)}/quote`);
   } catch (error) {
     if (error instanceof UnauthorizedError) throw error;
+    console.error("stock quote fetch failed", error);
     return unavailableQuote(symbol.toUpperCase());
   }
 }
@@ -53,6 +54,7 @@ export async function getHistory(symbol: string, range: StockRange): Promise<His
     );
   } catch (error) {
     if (error instanceof UnauthorizedError) throw error;
+    console.error("stock history fetch failed", error);
     return { symbol: symbol.toUpperCase(), range, freshness: "unavailable", points: [] };
   }
 }

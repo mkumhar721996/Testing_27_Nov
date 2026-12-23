@@ -41,6 +41,16 @@ describe("history BFF route", () => {
     expect(res.status).toBe(401);
   });
 
+  it("answers 404 without calling the API for a malformed symbol", async () => {
+    for (const symbol of ["..", "AA%2FPL", "WAYTOOLONGSYMBOL"]) {
+      const res = await GET(new Request("http://localhost/api/stocks/x/history?range=1D"), {
+        params: Promise.resolve({ symbol }),
+      });
+      expect(res.status).toBe(404);
+    }
+    expect(getHistory).not.toHaveBeenCalled();
+  });
+
   it("answers 404 for an unknown symbol", async () => {
     getHistory.mockResolvedValue(null);
     expect((await call("?range=1D")).status).toBe(404);

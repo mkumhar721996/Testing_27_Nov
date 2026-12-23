@@ -137,6 +137,17 @@ describe("Stock detail page", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
+  it("is not found, without calling the API, for a malformed symbol", async () => {
+    await expect(renderPage("..")).rejects.toThrow("NEXT_NOT_FOUND");
+    expect(getQuote).not.toHaveBeenCalled();
+  });
+
+  it("labels the 1D chart as the last trading day when the market is closed", async () => {
+    getQuote.mockResolvedValue(quote({ market_state: "closed", freshness: "last_close" }));
+    await renderPage();
+    expect(screen.getByRole("img", { name: /Last trading day, 9:30 AM to 4:00 PM/ })).toBeInTheDocument();
+  });
+
   it("is not found for an unknown symbol", async () => {
     getQuote.mockResolvedValue(null);
     await expect(renderPage("ZZZZ")).rejects.toThrow("NEXT_NOT_FOUND");

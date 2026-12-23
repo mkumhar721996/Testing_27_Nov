@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -9,6 +9,7 @@ from app.market.models import HistoryPoint, HistoryRange, ProviderError, Quote, 
 
 BASE_URL = "https://www.alphavantage.co/query"
 TIMEOUT_SECONDS = 5.0
+BAR_LENGTH = timedelta(minutes=5)
 
 # range -> (function, interval, series key, how many points / sessions to keep)
 _HISTORY: dict[str, tuple[str, str | None, str, int]] = {
@@ -68,11 +69,18 @@ class AlphaVantageProvider:
             as_of = datetime.combine(
                 datetime.fromisoformat(day).date(), CLOSE_TIME, tzinfo=EXCHANGE_TZ
             ).astimezone(UTC)
-            if intraday:
-                latest = max(intraday)
-                if latest[:10] >= day:
-                    price = float(intraday[latest]["4. close"])
-                    as_of = _utc(latest)
+            # Bars are stamped at their start: a bar covers [start, start + 5min). Ignore
+            # extended-hours bars and report the end of the last regular bar, so the 15:55
+            # bar means "as of 16:00".
+            regular = [
+                s
+                for s in (intraday or {})
+                if s[:10] == day and datetime.fromisoformat(s).time() < CLOSE_TIME
+            ]
+            if regular:
+                latest = max(regular)
+                price = float(intraday[latest]["4. close"])
+                as_of = min(_utc(latest) + BAR_LENGTH, as_of)
             change = round(price - previous_close, 2)
             return Quote(
                 price=price,

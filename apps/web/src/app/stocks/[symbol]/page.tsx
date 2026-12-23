@@ -5,13 +5,14 @@ import { PriceChart } from "@/components/price-chart";
 import { PriceHeader } from "@/components/price-header";
 import { TopBar } from "@/components/top-bar";
 import { TradingStats } from "@/components/trading-stats";
-import { MARKET_OVERVIEW_HREF } from "@/lib/stocks";
+import { isValidSymbol, MARKET_OVERVIEW_HREF } from "@/lib/stocks";
 import { getHistory, getQuote, UnauthorizedError } from "@/lib/stocks-server";
 
 export const dynamic = "force-dynamic";
 
 export default async function StockPage({ params }: { params: Promise<{ symbol: string }> }) {
   const { symbol } = await params;
+  if (!isValidSymbol(symbol)) notFound();
   let quote, history;
   try {
     [quote, history] = await Promise.all([getQuote(symbol), getHistory(symbol, "1D")]);
@@ -40,7 +41,7 @@ export default async function StockPage({ params }: { params: Promise<{ symbol: 
           <MarketAlert quote={quote} />
           <PriceHeader quote={quote} />
           <div className="detail-grid">
-            <PriceChart symbol={quote.symbol} initial={history} />
+            <PriceChart symbol={quote.symbol} initial={history} marketClosed={quote.market_state === "closed"} />
             <TradingStats quote={quote} />
           </div>
           <p className="text-sm text-faint">

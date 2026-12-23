@@ -70,8 +70,26 @@ class TestAlphaVantageProvider:
             233.32,
             18_400_000,
         )
-        assert q.as_of == datetime(2026, 12, 22, 15, 30, tzinfo=UTC)
+        assert q.as_of == datetime(2026, 12, 22, 15, 35, tzinfo=UTC)  # end of the 10:30 bar
         assert (q.name, q.exchange, q.security_type) == ("Apple Inc", "NASDAQ", "Common Stock")
+
+    def test_last_regular_bar_means_as_of_the_close_and_extended_hours_are_ignored(self):
+        intraday = {
+            "Time Series (5min)": {
+                "2026-12-22 15:50:00": {"4. close": "232.1000"},
+                "2026-12-22 15:55:00": {"4. close": "232.4800"},
+                "2026-12-22 16:00:00": {"4. close": "240.0000"},
+                "2026-12-22 17:30:00": {"4. close": "241.0000"},
+            }
+        }
+        p = provider_for(
+            respond(
+                {"OVERVIEW": OVERVIEW, "GLOBAL_QUOTE": GLOBAL_QUOTE, "TIME_SERIES_INTRADAY": intraday}
+            )
+        )
+        q = p.get_quote("AAPL")
+        assert q.price == 232.48
+        assert q.as_of == datetime(2026, 12, 22, 21, 0, tzinfo=UTC)  # exactly 16:00 ET
 
     def test_quote_without_newer_intraday_bar_uses_close_of_trading_day(self):
         p = provider_for(
