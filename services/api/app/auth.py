@@ -11,7 +11,7 @@ from app.config import settings
 
 _bearer = HTTPBearer(auto_error=False)
 
-ROLES = ("wfc_admin", "fundraising_consultant", "org_admin", "org_staff")
+ROLES = ("wfc_admin", "fundraising_consultant", "org_admin", "org_staff", "provider", "operations")
 
 
 class CurrentUser(BaseModel):
@@ -60,3 +60,12 @@ def get_current_user(
     if role is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No permitted role")
     return CurrentUser(sub=claims["sub"], role=role)
+
+
+def require_role(*allowed: str):
+    def dependency(user: Annotated[CurrentUser, Depends(get_current_user)]) -> CurrentUser:
+        if user.role not in allowed:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Role not permitted")
+        return user
+
+    return dependency

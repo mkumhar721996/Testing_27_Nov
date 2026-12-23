@@ -27,12 +27,249 @@ paths:
                     type: string
                   role:
                     type: string
-                    enum: [wfc_admin, fundraising_consultant, org_admin, org_staff]
+                    enum:
+                      [wfc_admin, fundraising_consultant, org_admin, org_staff, provider, operations]
         "401":
           description: Missing, invalid or expired token
         "403":
-          description: Valid token without any of the four roles
+          description: Valid token without any known role
+  /provider/profile:
+    get:
+      summary: The signed-in provider's own profile (role provider)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Saved services and postcodes; pending is true until operations approve
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Profile"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Not a provider
+        "404":
+          description: The caller has no provider profile
+  /provider/services:
+    post:
+      summary: Add a service with a fixed price (role provider)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceIn"
+      responses:
+        "201":
+          description: Saved, awaiting approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "403":
+          description: Not a provider
+        "404":
+          description: The caller has no provider profile
+        "409":
+          description: A service with that name already exists
+        "422":
+          description: Invalid name or price (positive, at most two decimal places)
+  /provider/services/{service_id}:
+    parameters:
+      - name: service_id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+    put:
+      summary: Change a service's name or price (role provider)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ServiceIn"
+      responses:
+        "200":
+          description: Saved, awaiting approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Service"
+        "403":
+          description: Not a provider
+        "404":
+          description: Not one of the caller's services
+        "409":
+          description: A service with that name already exists
+        "422":
+          description: Invalid name or price
+    delete:
+      summary: Remove a service at once, without approval (role provider)
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: Removed; existing bookings are unchanged
+        "403":
+          description: Not a provider
+        "404":
+          description: Not one of the caller's services
+  /provider/postcodes:
+    post:
+      summary: Add a served postcode (role provider)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code]
+              properties:
+                code:
+                  type: string
+                  pattern: "^[0-9]{4}$"
+      responses:
+        "201":
+          description: Saved, awaiting approval
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Postcode"
+        "403":
+          description: Not a provider
+        "404":
+          description: The caller has no provider profile
+        "409":
+          description: Postcode already served
+        "422":
+          description: Not a four-digit postcode
+  /provider/postcodes/{code}:
+    delete:
+      summary: Remove a served postcode at once, without approval (role provider)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Removed; existing bookings are unchanged
+        "403":
+          description: Not a provider
+        "404":
+          description: Not one of the caller's postcodes
+  /operations/services/{service_id}/approve:
+    post:
+      summary: Approve a provider's service change so customers see it (role operations)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: service_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "204":
+          description: Approved
+        "403":
+          description: Not operations staff
+        "404":
+          description: No such service
+  /operations/providers/{provider_id}/postcodes/{code}/approve:
+    post:
+      summary: Approve a provider's added postcode (role operations)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Approved
+        "403":
+          description: Not operations staff
+        "404":
+          description: No such postcode
 components:
+  schemas:
+    ServiceIn:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        price:
+          description: JSON number or string; more than 0, at most two decimals, up to 99999999.99
+          oneOf:
+            - type: string
+            - type: number
+    Service:
+      type: object
+      required: [id, name, price, pending]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price:
+          type: string
+          example: "90.00"
+        pending:
+          type: boolean
+    Postcode:
+      type: object
+      required: [code, pending]
+      properties:
+        code:
+          type: string
+        pending:
+          type: boolean
+    Profile:
+      type: object
+      required: [id, name, services, postcodes, listed_in_search]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+        postcodes:
+          type: array
+          items:
+            $ref: "#/components/schemas/Postcode"
+        listed_in_search:
+          description: True when at least one service and one postcode are approved
+          type: boolean
   securitySchemes:
     bearerAuth:
       type: http
