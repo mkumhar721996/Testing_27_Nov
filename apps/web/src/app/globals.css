@@ -12,3 +12,5 @@
 .signin-card p { margin: 0; color: var(--color-fg-muted); }
 .signin-card .btn { width: 100%; justify-content: center; }
 .signin-note { font-size: var(--font-size-sm); color: var(--color-fg-faint); }
+
+@media print { .no-print { display: none; } }

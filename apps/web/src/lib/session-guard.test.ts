@@ -43,4 +43,15 @@ describe("resolveAccess", () => {
       clearMarker: false,
     });
   });
+
+  it("keeps the payments pages and the PDF proxy behind sign-in", () => {
+    expect(resolveAccess({ pathname: "/payments", hasSession: false, hasMarker: false })).toEqual({
+      action: "redirect",
+      to: "/signin",
+      clearMarker: false,
+    });
+    expect(
+      resolveAccess({ pathname: "/api/payments/1/confirmation/pdf", hasSession: false, hasMarker: false }),
+    ).toEqual({ action: "unauthorized", clearMarker: false });
+  });
 });
