@@ -32,6 +32,71 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /policies/{policy_id}:
+    get:
+      summary: Details of one policy the signed-in user may see
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: policy_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The policy details; money values are decimal strings exactly as stored
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - policy_number
+                  - policy_name
+                  - policy_type
+                  - status
+                  - insurer
+                  - start_date
+                  - term_years
+                  - sum_assured
+                  - premium_amount
+                  - premium_frequency
+                  - next_premium_due_date
+                  - maturity_date
+                  - maturity_amount
+                  - is_matured
+                  - nominee
+                properties:
+                  policy_number: {type: string}
+                  policy_name: {type: string}
+                  policy_type: {type: string}
+                  status: {type: string}
+                  insurer: {type: string}
+                  start_date: {type: string, format: date}
+                  term_years: {type: integer}
+                  sum_assured: {type: string}
+                  premium_amount: {type: string}
+                  premium_frequency: {type: string}
+                  next_premium_due_date: {type: string, format: date}
+                  maturity_date: {type: [string, "null"], format: date}
+                  maturity_amount: {type: [string, "null"]}
+                  is_matured:
+                    type: boolean
+                    description: True only when the maturity date is before today
+                  nominee:
+                    type: [object, "null"]
+                    required: [name, relationship]
+                    properties:
+                      name: {type: string}
+                      relationship: {type: string}
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: Unknown policy, or one the user may not see (same answer for both)
+        "503":
+          description: Policy records cannot be loaded
 components:
   securitySchemes:
     bearerAuth:
