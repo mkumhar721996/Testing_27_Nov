@@ -32,6 +32,61 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /catalog/categories:
+    get:
+      summary: Service categories with provider counts (public, no sign-in)
+      responses:
+        "200":
+          description: Every service category
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [slug, name, description, provider_count]
+                  properties:
+                    slug: {type: string}
+                    name: {type: string}
+                    description: {type: string}
+                    provider_count: {type: integer}
+  /catalog/providers:
+    get:
+      summary: Search providers by category and postcode (public, no sign-in)
+      parameters:
+        - {name: category, in: query, required: false, schema: {type: string}, description: Category slug}
+        - {name: postcode, in: query, required: false, schema: {type: string}, description: Exact postcode match; blank means no address filter}
+        - name: sort
+          in: query
+          required: false
+          schema: {type: string, enum: [rating, price], default: rating}
+      responses:
+        "200":
+          description: The outcome and the matching providers, in sort order
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [outcome, postcode, category, providers]
+                properties:
+                  outcome: {type: string, enum: [results, no_results, no_coverage]}
+                  postcode: {type: [string, "null"]}
+                  category: {type: [string, "null"]}
+                  providers:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, rating, review_count, price_cents, unit, postcodes]
+                      properties:
+                        id: {type: integer}
+                        name: {type: string}
+                        rating: {type: [number, "null"]}
+                        review_count: {type: integer}
+                        price_cents: {type: integer}
+                        unit: {type: string}
+                        postcodes: {type: array, items: {type: string}}
+        "422":
+          description: Unknown sort value
 components:
   securitySchemes:
     bearerAuth:

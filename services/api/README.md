@@ -17,3 +17,12 @@ Every route except `/health` needs an Auth0 access token (`Authorization: Bearer
 - `AUTH0_ROLES_CLAIM` (default `https://bnts.example/roles`): claim holding the user's role, one of `wfc_admin`, `fundraising_consultant`, `org_admin`, `org_staff`.
 
 `GET /me` returns the signed-in user's `sub` and `role`.
+
+## Catalog
+
+`GET /catalog/categories` and `GET /catalog/providers?category=&postcode=&sort=rating|price` are public (no token).
+
+- Create the tables: `uv run python -m app.db.migrate` (re-runnable).
+- Load the four sample providers in dev only: `uv run python -m app.db.seed_dev_providers`.
+- The web app reads the API at `CATALOG_API_URL` (default `http://localhost:8000`).
+- Postgres store tests run only when `TEST_DATABASE_URL` is set.
