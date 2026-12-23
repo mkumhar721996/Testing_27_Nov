@@ -32,7 +32,83 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /organizations:
+    get:
+      summary: The organizations the signed-in user belongs to
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Every membership of the caller, the active one marked
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [id, name, role, member_count, active]
+                  properties:
+                    id: {type: string, format: uuid}
+                    name: {type: string}
+                    role: {type: string, enum: [admin, member]}
+                    member_count: {type: integer}
+                    active: {type: boolean}
+        "401":
+          description: Missing, invalid or expired token
+  /me/active-organization:
+    get:
+      summary: The active organization (last used, else the only one, else null)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The active organization or null
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveOrganizationResponse"
+        "401":
+          description: Missing, invalid or expired token
+    put:
+      summary: Switch the active organization
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [organization_id]
+              properties:
+                organization_id: {type: string, format: uuid}
+      responses:
+        "200":
+          description: The organization is now active
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ActiveOrganizationResponse"
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: The caller is not a member of that organization
+        "422":
+          description: Malformed organization id
 components:
+  schemas:
+    ActiveOrganizationResponse:
+      type: object
+      required: [organization]
+      properties:
+        organization:
+          oneOf:
+            - type: "null"
+            - type: object
+              required: [id, name]
+              properties:
+                id: {type: string, format: uuid}
+                name: {type: string}
   securitySchemes:
     bearerAuth:
       type: http

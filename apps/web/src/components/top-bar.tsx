@@ -1,13 +1,16 @@
+import { PRODUCT_NAME } from "@/lib/product";
+import { Icon } from "./icon";
 import { SessionWatcher } from "./session-watcher";
 import { TopBarMenu } from "./top-bar-menu";
 
-export function TopBar() {
+export function TopBar({ activeOrganization }: { activeOrganization?: { name: string } | null }) {
   return (
     <header
       style={{
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "var(--space-2)",
         minHeight: "var(--header-height)",
         padding: "0 var(--page-gutter)",
         background: "var(--color-surface)",
@@ -16,10 +19,20 @@ export function TopBar() {
     >
       <strong className="signin-logo">
         <span className="signin-mark" aria-hidden="true">
-          O
+          E
         </span>
-        Organization
+        {PRODUCT_NAME}
       </strong>
+      {activeOrganization ? (
+        <span
+          className="org-chip"
+          role="status"
+          aria-label={`Current organization: ${activeOrganization.name}`}
+        >
+          <Icon name="users" />
+          <small>Organization</small> {activeOrganization.name}
+        </span>
+      ) : null}
       <TopBarMenu />
       <SessionWatcher />
     </header>
