@@ -12,3 +12,22 @@
 .signin-card p { margin: 0; color: var(--color-fg-muted); }
 .signin-card .btn { width: 100%; justify-content: center; }
 .signin-note { font-size: var(--font-size-sm); color: var(--color-fg-faint); }
+
+.ticker { font-family: var(--font-family-mono); font-weight: var(--font-weight-semibold); }
+.num { font-variant-numeric: tabular-nums; text-align: right; }
+.index-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: var(--density-gap); }
+.mover-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(20rem, 1fr)); gap: var(--density-gap); align-items: start; }
+.index-stat-card { display: flex; flex-direction: column; gap: var(--space-1); }
+.index-heading { margin: 0; font-size: var(--font-size-xl); }
+.index-value { margin: 0; font-size: var(--font-size-3xl); font-weight: var(--font-weight-heading); line-height: var(--line-height-tight); font-variant-numeric: tabular-nums; }
+.index-close { margin: 0; }
+.mover-list { list-style: none; margin: 0; padding: 0; }
+.mover-row { display: grid; grid-template-columns: minmax(3.5rem, 4.5rem) minmax(0, 1fr) auto; align-items: center; gap: var(--space-2); min-height: var(--density-row-height); padding: var(--space-1) var(--density-padding); border-bottom: var(--border-width) solid var(--color-border); color: var(--color-fg); }
+.mover-list li:last-child { border-bottom: 0; }
+.mover-name { display: block; overflow-wrap: anywhere; }
+.mover-meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.mover-price { display: flex; flex-direction: column; align-items: flex-end; gap: 0; }
+.card-head { padding: var(--density-padding); border-bottom: var(--border-width) solid var(--color-border); }
+.card-head h2 { margin: 0; font-size: var(--font-size-xl); }
+.skel-row { height: var(--density-row-height); margin-bottom: var(--space-1); }
+.skel-card { height: 8rem; }

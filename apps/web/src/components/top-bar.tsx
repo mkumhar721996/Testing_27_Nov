@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { SessionWatcher } from "./session-watcher";
 import { TopBarMenu } from "./top-bar-menu";
 
@@ -20,6 +21,9 @@ export function TopBar() {
         </span>
         Organization
       </strong>
+      <nav aria-label="Main">
+        <Link href="/market">Market overview</Link>
+      </nav>
       <TopBarMenu />
       <SessionWatcher />
     </header>

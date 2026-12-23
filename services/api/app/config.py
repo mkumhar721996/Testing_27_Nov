@@ -9,6 +9,7 @@ class Settings(BaseSettings):
     auth0_domain: str = ""
     auth0_audience: str = ""
     auth0_roles_claim: str = "https://bnts.example/roles"
+    market_data_provider: str = ""
 
 
 settings = Settings()
