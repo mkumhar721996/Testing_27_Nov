@@ -32,6 +32,132 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /organizations/{org_id}/invitations:
+    post:
+      summary: Invite a person to an organization (organization admins only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: org_id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, role]
+              properties:
+                email:
+                  type: string
+                role:
+                  type: string
+                  enum: [admin, member]
+      responses:
+        "201":
+          description: Invitation created; it expires 7 days after it was sent
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, org_id, email, role, expires_at]
+                properties:
+                  id:
+                    type: string
+                  org_id:
+                    type: string
+                  email:
+                    type: string
+                  role:
+                    type: string
+                    enum: [admin, member]
+                  expires_at:
+                    type: string
+                    format: date-time
+        "403":
+          description: "Caller is not an admin of the organization (detail: admin_required)"
+        "409":
+          description: "Already a member (detail: already_member) or already has a pending invitation (detail: already_invited, with sent_days_ago)"
+        "422":
+          description: Invalid email or role
+  /invitations/{invitation_id}:
+    get:
+      summary: Open an invitation (the invitee only)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invitation_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The invitation and its status
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, org_id, organization_name, role, invited_by_name, email, created_at, expires_at, days_ago, status]
+                properties:
+                  id:
+                    type: string
+                  org_id:
+                    type: string
+                  organization_name:
+                    type: string
+                  role:
+                    type: string
+                    enum: [admin, member]
+                  invited_by_name:
+                    type: string
+                  email:
+                    type: string
+                  created_at:
+                    type: string
+                    format: date-time
+                  expires_at:
+                    type: string
+                    format: date-time
+                  days_ago:
+                    type: integer
+                  status:
+                    type: string
+                    enum: [pending, expired, accepted]
+        "404":
+          description: Unknown invitation, or the caller is not the invitee
+  /invitations/{invitation_id}/accept:
+    post:
+      summary: Accept an invitation and become a member (the invitee only; idempotent)
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: invitation_id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The caller is a member of the organization
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [org_id, role]
+                properties:
+                  org_id:
+                    type: string
+                  role:
+                    type: string
+                    enum: [admin, member]
+        "404":
+          description: Unknown invitation, or the caller is not the invitee
+        "410":
+          description: "The invitation expired 7 days after it was sent (detail: expired); no membership is created"
 components:
   securitySchemes:
     bearerAuth:
