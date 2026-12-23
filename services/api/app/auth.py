@@ -19,6 +19,11 @@ class CurrentUser(BaseModel):
     role: str
 
 
+class AuthenticatedUser(BaseModel):
+    sub: str
+    email: str
+
+
 @lru_cache
 def _jwks_client(domain: str) -> PyJWKClient:
     return PyJWKClient(f"https://{domain}/.well-known/jwks.json")
@@ -36,15 +41,13 @@ def _unauthorized() -> HTTPException:
     )
 
 
-def get_current_user(
-    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
-) -> CurrentUser:
+def _decode_token(credentials: HTTPAuthorizationCredentials | None) -> dict:
     if credentials is None or not settings.auth0_domain:
         raise _unauthorized()
     token = credentials.credentials
     try:
         signing_key = _jwk_client().get_signing_key_from_jwt(token)
-        claims = jwt.decode(
+        return jwt.decode(
             token,
             signing_key.key,
             algorithms=["RS256"],
@@ -55,8 +58,23 @@ def get_current_user(
     except jwt.PyJWTError:
         raise _unauthorized() from None
 
+
+def get_current_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> CurrentUser:
+    claims = _decode_token(credentials)
     roles = claims.get(settings.auth0_roles_claim) or []
     role = next((r for r in ROLES if r in roles), None)
     if role is None:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No permitted role")
     return CurrentUser(sub=claims["sub"], role=role)
+
+
+def get_authenticated_user(
+    credentials: Annotated[HTTPAuthorizationCredentials | None, Depends(_bearer)],
+) -> AuthenticatedUser:
+    claims = _decode_token(credentials)
+    email = claims.get(settings.auth0_email_claim)
+    if not isinstance(email, str) or not email.strip():
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No email address")
+    return AuthenticatedUser(sub=claims["sub"], email=email.strip().lower())
