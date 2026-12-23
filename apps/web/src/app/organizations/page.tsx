@@ -1,17 +1,20 @@
-import { TopBar } from "@/components/top-bar";
+import { AppTopBar } from "@/components/app-top-bar";
+import { OrganizationList } from "@/components/organization-list";
+import { getOrganizations } from "@/lib/organizations-api";
 
-export default function OrganizationsPage() {
+export const dynamic = "force-dynamic";
+
+export default async function OrganizationsPage() {
+  const organizations = await getOrganizations();
   return (
     <>
-      <TopBar />
+      <AppTopBar />
       <main className="container page">
         <div className="page-header">
           <h1 className="page-title">Organizations</h1>
         </div>
         <div className="page-body">
-          <div className="empty-state">
-            <p>Your organizations will appear here.</p>
-          </div>
+          <OrganizationList organizations={organizations} />
         </div>
       </main>
     </>
