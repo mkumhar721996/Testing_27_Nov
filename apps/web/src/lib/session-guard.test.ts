@@ -36,6 +36,18 @@ describe("resolveAccess", () => {
     });
   });
 
+  it("keeps a signed-out visitor away from a stock page and its history API", () => {
+    expect(resolveAccess({ pathname: "/stocks/AAPL", hasSession: false, hasMarker: false })).toEqual({
+      action: "redirect",
+      to: "/signin",
+      clearMarker: false,
+    });
+    expect(
+      resolveAccess({ pathname: "/api/stocks/AAPL/history", hasSession: false, hasMarker: false })
+        .action,
+    ).toBe("unauthorized");
+  });
+
   it("sends a visitor who never signed in to plain Sign in", () => {
     expect(resolveAccess({ pathname: "/organizations", hasSession: false, hasMarker: false })).toEqual({
       action: "redirect",
