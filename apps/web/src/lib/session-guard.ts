@@ -8,7 +8,12 @@ export type AccessDecision =
   | { action: "redirect"; to: "/signin" | "/signin?reason=session-ended"; clearMarker: boolean };
 
 function isPublic(pathname: string): boolean {
-  return pathname === "/signin" || pathname === "/auth" || pathname.startsWith("/auth/");
+  return (
+    pathname === "/signin" ||
+    pathname === "/auth" ||
+    pathname.startsWith("/auth/") ||
+    pathname.startsWith("/providers/")
+  );
 }
 
 export function resolveAccess({ pathname, hasSession, hasMarker }: AccessInput): AccessDecision {
