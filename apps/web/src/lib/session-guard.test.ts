@@ -17,6 +17,17 @@ describe("resolveAccess", () => {
     });
   });
 
+  it("allows a provider profile without a session but nothing else under a similar name", () => {
+    expect(resolveAccess({ pathname: "/providers/abc", hasSession: false, hasMarker: false })).toEqual({
+      action: "allow",
+    });
+    expect(resolveAccess({ pathname: "/providers", hasSession: false, hasMarker: false })).toEqual({
+      action: "redirect",
+      to: "/signin",
+      clearMarker: false,
+    });
+  });
+
   it("sends an expired session to Sign in with the session ended message", () => {
     expect(resolveAccess({ pathname: "/organizations", hasSession: false, hasMarker: true })).toEqual({
       action: "redirect",

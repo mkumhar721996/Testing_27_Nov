@@ -32,7 +32,84 @@ paths:
           description: Missing, invalid or expired token
         "403":
           description: Valid token without any of the four roles
+  /providers/{provider_id}:
+    get:
+      summary: A provider's public profile (unauthenticated, never cached)
+      parameters:
+        - name: provider_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        "200":
+          description: The provider's current profile, read fresh on every request
+          headers:
+            Cache-Control:
+              schema:
+                type: string
+                const: no-store
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ProviderProfile"
+        "404":
+          description: No provider with this id
+        "422":
+          description: The id is not a UUID
 components:
+  schemas:
+    Rating:
+      type: object
+      required: [average, count]
+      properties:
+        average:
+          type: number
+          description: Average of 1-5 ratings, rounded to one decimal
+        count:
+          type: integer
+    Service:
+      type: object
+      required: [id, name, price_cents, currency]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        price_cents:
+          type: integer
+          minimum: 0
+        currency:
+          type: string
+          description: ISO 4217 code, for example AUD
+    ProviderProfile:
+      type: object
+      required: [id, name, short_description, photo_url, rating, services, postcodes]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        short_description:
+          type: [string, "null"]
+        photo_url:
+          type: [string, "null"]
+        rating:
+          description: Null when the provider has no ratings yet
+          oneOf:
+            - $ref: "#/components/schemas/Rating"
+            - type: "null"
+        services:
+          type: array
+          items:
+            $ref: "#/components/schemas/Service"
+        postcodes:
+          type: array
+          items:
+            type: string
   securitySchemes:
     bearerAuth:
       type: http
