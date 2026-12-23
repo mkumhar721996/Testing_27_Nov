@@ -1,6 +1,7 @@
 from typing import Annotated
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import JSONResponse, Response
 
 from app.auth import CurrentUser, get_current_user
@@ -22,7 +23,8 @@ async def create_sketch(request: Request, _user: Annotated[CurrentUser, Depends(
         if len(body) > limit:
             break
     try:
-        png = make_sketch(bytes(body), max_bytes=limit)
+        # CPU-bound decode/blur/blend: keep it off the event loop.
+        png = await run_in_threadpool(make_sketch, bytes(body), max_bytes=limit)
     except SketchError as err:
         return JSONResponse({"code": err.code}, status_code=ERROR_STATUS[err.code])
     return Response(png, media_type="image/png")
