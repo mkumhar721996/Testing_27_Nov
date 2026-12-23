@@ -77,4 +77,6 @@ def get_authenticated_user(
     email = claims.get(settings.auth0_email_claim)
     if not isinstance(email, str) or not email.strip():
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="No email address")
+    if claims.get(settings.auth0_email_verified_claim) is not True:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Email not verified")
     return AuthenticatedUser(sub=claims["sub"], email=email.strip().lower())

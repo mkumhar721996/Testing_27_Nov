@@ -1,4 +1,5 @@
 from datetime import datetime
+from uuid import UUID
 
 import psycopg
 
@@ -6,6 +7,14 @@ from app.config import settings
 from app.invitations import DuplicateInvitation, Invitation, is_expired
 
 _COLUMNS = "id::text, org_id::text, email, role, invited_by_sub, created_at, accepted_at"
+
+
+def _is_uuid(value: str) -> bool:
+    try:
+        UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 class PostgresInvitationStore:
@@ -31,18 +40,24 @@ class PostgresInvitationStore:
         return row[0] if row else None
 
     def org_name(self, org_id: str) -> str | None:
-        row = self._one("select name from organizations where id = %s::uuid", (org_id,))
+        if not _is_uuid(org_id):
+            return None
+        row =self._one("select name from organizations where id = %s::uuid", (org_id,))
         return row[0] if row else None
 
     def member_role(self, org_id: str, sub: str) -> str | None:
-        row = self._one(
+        if not _is_uuid(org_id):
+            return None
+        row =self._one(
             "select role from memberships where org_id = %s::uuid and user_sub = %s",
             (org_id, sub),
         )
         return row[0] if row else None
 
     def is_member_email(self, org_id: str, email: str) -> bool:
-        row = self._one(
+        if not _is_uuid(org_id):
+            return False
+        row =self._one(
             "select 1 from memberships m join users u on u.sub = m.user_sub"
             " where m.org_id = %s::uuid and u.email = %s",
             (org_id, email),
@@ -50,6 +65,8 @@ class PostgresInvitationStore:
         return row is not None
 
     def pending_for(self, org_id: str, email: str, now: datetime) -> Invitation | None:
+        if not _is_uuid(org_id):
+            return None
         with psycopg.connect(self._url) as conn:
             rows = conn.execute(
                 f"select {_COLUMNS} from invitations"
@@ -90,7 +107,9 @@ class PostgresInvitationStore:
             )
 
     def get(self, invitation_id: str) -> Invitation | None:
-        row = self._one(f"select {_COLUMNS} from invitations where id = %s::uuid", (invitation_id,))
+        if not _is_uuid(invitation_id):
+            return None
+        row =self._one(f"select {_COLUMNS} from invitations where id = %s::uuid", (invitation_id,))
         return Invitation(*row) if row else None
 
     def accept(self, invitation_id: str, sub: str, now: datetime) -> None:

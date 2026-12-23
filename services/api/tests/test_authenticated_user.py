@@ -12,6 +12,7 @@ from app.auth import AuthenticatedUser, get_authenticated_user
 from app.config import settings
 
 EMAIL_CLAIM = "https://bnts.example/email"
+VERIFIED_CLAIM = "https://bnts.example/email_verified"
 
 
 @pytest.fixture(scope="module")
@@ -31,6 +32,7 @@ def client(private_key, monkeypatch):
     monkeypatch.setattr(settings, "auth0_domain", "tenant.example")
     monkeypatch.setattr(settings, "auth0_audience", "https://api.example")
     monkeypatch.setattr(settings, "auth0_email_claim", EMAIL_CLAIM)
+    monkeypatch.setattr(settings, "auth0_email_verified_claim", VERIFIED_CLAIM)
     monkeypatch.setattr(auth, "_jwk_client", lambda: StubJwk())
     probe = FastAPI()
 
@@ -53,13 +55,24 @@ def token(private_key, **extra):
 
 
 def test_token_without_global_role_but_with_email_is_accepted(client, private_key):
-    r = client.get("/probe", headers=token(private_key, **{EMAIL_CLAIM: "Sam@Example.com"}))
+    r = client.get(
+        "/probe",
+        headers=token(private_key, **{EMAIL_CLAIM: "Sam@Example.com", VERIFIED_CLAIM: True}),
+    )
     assert r.status_code == 200
     assert r.json() == {"sub": "auth0|u1", "email": "sam@example.com"}
 
 
 def test_token_without_email_is_403(client, private_key):
     assert client.get("/probe", headers=token(private_key)).status_code == 403
+
+
+@pytest.mark.parametrize("verified", [False, "true", None])
+def test_unverified_email_is_403(client, private_key, verified):
+    extra = {EMAIL_CLAIM: "sam@example.com"}
+    if verified is not None:
+        extra[VERIFIED_CLAIM] = verified
+    assert client.get("/probe", headers=token(private_key, **extra)).status_code == 403
 
 
 def test_missing_token_is_401(client):

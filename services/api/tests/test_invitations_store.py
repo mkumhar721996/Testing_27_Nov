@@ -80,6 +80,15 @@ def test_member_role_and_email_lookup(harness):
     assert s.org_name(ORG) == "Acme Ltd"
 
 
+def test_non_uuid_ids_find_nothing_instead_of_failing(harness):
+    s = harness.store
+    assert s.org_name("not-a-uuid") is None
+    assert s.member_role("not-a-uuid", "auth0|m") is None
+    assert s.is_member_email("not-a-uuid", "m@example.com") is False
+    assert s.pending_for("not-a-uuid", "m@example.com", NOW) is None
+    assert s.get("not-a-uuid") is None
+
+
 def test_pending_ignores_expired_and_accepted(harness):
     harness.add_org(ORG, "Acme Ltd")
     s = harness.store

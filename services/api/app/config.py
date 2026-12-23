@@ -10,6 +10,7 @@ class Settings(BaseSettings):
     auth0_audience: str = ""
     auth0_roles_claim: str = "https://bnts.example/roles"
     auth0_email_claim: str = "https://bnts.example/email"
+    auth0_email_verified_claim: str = "https://bnts.example/email_verified"
 
 
 settings = Settings()
