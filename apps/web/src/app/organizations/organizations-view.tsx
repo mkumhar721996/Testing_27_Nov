@@ -127,6 +127,9 @@ export function OrganizationsView() {
                       )}
                     </div>
                   </div>
+                  <a className="btn btn-sm" href={`/organizations/${org.id}/expenses`}>
+                    Expenses
+                  </a>
                 </li>
               ))}
             </ul>

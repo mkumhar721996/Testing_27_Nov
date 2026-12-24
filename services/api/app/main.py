@@ -5,12 +5,13 @@ from fastapi import FastAPI
 
 from app.config import settings
 from app.db import ensure_schema
-from app.routers import health, me, organizations
+from app.routers import expenses, health, me, organizations
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
-    if organizations.get_repository not in app.dependency_overrides:
+    overridden = (organizations.get_repository, expenses.get_expense_repository)
+    if not any(dependency in app.dependency_overrides for dependency in overridden):
         ensure_schema()
     yield
 
@@ -19,3 +20,4 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 app.include_router(health.router)
 app.include_router(me.router)
 app.include_router(organizations.router)
+app.include_router(expenses.router)

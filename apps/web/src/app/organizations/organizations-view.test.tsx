@@ -141,3 +141,16 @@ describe("Organizations view", () => {
     expect(screen.queryByText("Northwind Studio", { selector: ".org-name" })).toBeNull();
   });
 });
+
+describe("Organizations view expenses link", () => {
+  it("links each organization to its expenses", async () => {
+    stubFetch(Response.json([acme, studio]));
+    render(<OrganizationsView />);
+    await screen.findByText("Acme Ltd");
+    const links = screen.getAllByRole("link", { name: "Expenses" });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/organizations/1/expenses",
+      "/organizations/2/expenses",
+    ]);
+  });
+});
