@@ -120,8 +120,153 @@ paths:
           description: Not found, or the caller is not a member
         "409":
           description: The currency is fixed when the organization is created
+  /organizations/{id}/expenses:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/search"
+      - $ref: "#/components/parameters/date_from"
+      - $ref: "#/components/parameters/date_to"
+      - $ref: "#/components/parameters/category"
+      - $ref: "#/components/parameters/status"
+      - $ref: "#/components/parameters/amount_min"
+      - $ref: "#/components/parameters/amount_max"
+    get:
+      summary: The expenses the caller may see (admins all, members their own), filtered
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Matching expenses, newest first, and the categories in the caller's scope
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, categories]
+                properties:
+                  items:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/Expense"
+                  categories:
+                    type: array
+                    items:
+                      type: string
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: Not found, or the caller is not a member
+        "422":
+          description: Bad status, inverted amount or date range
+  /organizations/{id}/expenses/export:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - $ref: "#/components/parameters/search"
+      - $ref: "#/components/parameters/date_from"
+      - $ref: "#/components/parameters/date_to"
+      - $ref: "#/components/parameters/category"
+      - $ref: "#/components/parameters/status"
+      - $ref: "#/components/parameters/amount_min"
+      - $ref: "#/components/parameters/amount_max"
+    get:
+      summary: The same expenses and filters as the list, streamed as a CSV file
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: "CSV (UTF-8 with BOM): Date, Merchant, Category, Amount, Currency, Status, Notes"
+          content:
+            text/csv:
+              schema:
+                type: string
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: Valid token without any of the four roles
+        "404":
+          description: Not found, or the caller is not a member
+        "422":
+          description: Bad status, inverted amount or date range
 components:
+  parameters:
+    search:
+      name: search
+      in: query
+      description: Case-insensitive text found in the merchant or the notes
+      schema:
+        type: string
+    date_from:
+      name: date_from
+      in: query
+      description: Earliest expense date, inclusive
+      schema:
+        type: string
+        format: date
+    date_to:
+      name: date_to
+      in: query
+      description: Latest expense date, inclusive
+      schema:
+        type: string
+        format: date
+    category:
+      name: category
+      in: query
+      schema:
+        type: string
+    status:
+      name: status
+      in: query
+      schema:
+        type: string
+        enum: [draft, submitted, approved]
+    amount_min:
+      name: amount_min
+      in: query
+      description: Lowest amount, inclusive
+      schema:
+        type: string
+    amount_max:
+      name: amount_max
+      in: query
+      description: Highest amount, inclusive
+      schema:
+        type: string
   schemas:
+    Expense:
+      type: object
+      required: [id, organization_id, owner_sub, date, merchant, category, amount, notes, status]
+      properties:
+        id:
+          type: string
+        organization_id:
+          type: string
+        owner_sub:
+          type: string
+        date:
+          type: string
+          format: date
+        merchant:
+          type: string
+        category:
+          type: string
+        amount:
+          type: string
+          description: Decimal with two places, in the organization's currency
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, approved]
     OrganizationCreate:
       type: object
       required: [name, currency]
