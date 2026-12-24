@@ -1,0 +1,1 @@
+SUPPORTED_CURRENCIES = ("EUR", "GBP", "USD", "CAD", "AUD", "CHF", "SEK")
