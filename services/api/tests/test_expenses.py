@@ -1,13 +1,15 @@
 import csv
 import io
 from datetime import date
+from decimal import Decimal
 
 import pytest
 from fastapi import Header
 from fastapi.testclient import TestClient
 
 from app.auth import CurrentUser, get_current_user
-from app.expenses.repository import InMemoryExpenseRepository
+from app.expenses.models import ExpenseQuery
+from app.expenses.repository import InMemoryExpenseRepository, _escape_like, _where
 from app.main import app
 from app.organizations.repository import InMemoryOrganizationRepository
 from app.routers.expenses import get_expense_repository
@@ -93,11 +95,57 @@ def test_search_excludes_non_matching(client, expenses, org_id):
     assert merchants == {"Acme Travel"}
 
 
-def test_search_treats_percent_and_underscore_literally(client, expenses, org_id):
+def test_in_memory_search_treats_percent_and_underscore_literally(client, expenses, org_id):
+    # In-memory fake only; the SQL escaping is covered by the _escape_like/_where tests below.
     add(expenses, org_id, merchant="Hotel")
     add(expenses, org_id, merchant="50% off")
     assert [e["merchant"] for e in items(client, org_id, search="%")] == ["50% off"]
     assert items(client, org_id, search="_") == []
+
+
+def test_escape_like_escapes_wildcards_and_backslash():
+    assert _escape_like("50%_off\\") == "50\\%\\_off\\\\"
+    assert _escape_like("plain") == "plain"
+
+
+def test_where_escapes_search_term_in_ilike_params():
+    sql, params = _where("org1", ExpenseQuery(search="50%_"), None)
+    assert sql == (
+        " where organization_id = %s and (merchant ilike %s or notes ilike %s)"
+    )
+    assert params == ["org1", "%50\\%\\_%", "%50\\%\\_%"]
+
+
+def test_where_uses_inclusive_bounds_in_order():
+    query = ExpenseQuery(
+        date_from=date(2026, 1, 1),
+        date_to=date(2026, 1, 31),
+        category="Travel",
+        status="draft",
+        amount_min=Decimal("100"),
+        amount_max=Decimal("200"),
+    )
+    sql, params = _where("org1", query, "m1")
+    assert sql == (
+        " where organization_id = %s and owner_sub = %s"
+        " and expense_date >= %s and expense_date <= %s"
+        " and category = %s and status = %s"
+        " and amount >= %s and amount <= %s"
+    )
+    assert params == [
+        "org1",
+        "m1",
+        date(2026, 1, 1),
+        date(2026, 1, 31),
+        "Travel",
+        "draft",
+        Decimal("100"),
+        Decimal("200"),
+    ]
+
+
+def test_where_without_filters_only_scopes_to_org():
+    assert _where("org1", ExpenseQuery(), None) == (" where organization_id = %s", ["org1"])
 
 
 def test_date_range_filters_inclusive(client, expenses, org_id):
