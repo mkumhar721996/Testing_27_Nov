@@ -43,6 +43,17 @@ describe("Organizations view", () => {
     expect(screen.queryByText("Northwind")).toBeNull();
   });
 
+  it("links each organization to its Expenses screen", async () => {
+    stubFetch(Response.json([acme, studio]));
+    render(<OrganizationsView />);
+    await screen.findByText("Acme Ltd");
+    const links = screen.getAllByRole("link", { name: /Expenses/ });
+    expect(links.map((l) => l.getAttribute("href"))).toEqual([
+      "/organizations/1/expenses",
+      "/organizations/2/expenses",
+    ]);
+  });
+
   it("shows an error and retries", async () => {
     const fetchMock = stubFetch(new Response(null, { status: 500 }), Response.json([acme]));
     const user = userEvent.setup();

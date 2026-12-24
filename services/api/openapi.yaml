@@ -120,8 +120,314 @@ paths:
           description: Not found, or the caller is not a member
         "409":
           description: The currency is fixed when the organization is created
+  /organizations/{org_id}/categories:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: The organization's expense categories (read only; managed in Categories & Budgets)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Categories of the organization
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Category"
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Not found, or the caller is not a member
+  /organizations/{org_id}/expenses:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: Expenses the caller may see (admins all, members only their own)
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: Expenses, newest date first
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Expense"
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Not found, or the caller is not a member
+    post:
+      summary: Record an expense; it is always saved as a draft
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "201":
+          description: The saved draft
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Not found, or the caller is not a member
+        "422":
+          description: A required field is missing or blank, or the category is not the organization's
+  /organizations/{org_id}/expenses/{expense_id}:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expense_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: One expense
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: Unknown, not in the organization, or a member asking for another member's expense
+    patch:
+      summary: Replace the fields of a draft (a returned expense becomes a plain draft again)
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExpenseInput"
+      responses:
+        "200":
+          description: The saved expense
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: The caller is a member who does not own the expense
+        "404":
+          description: Not found, or the caller is not a member
+        "409":
+          description: The expense is submitted or approved and locked
+        "422":
+          description: A required field is missing or blank, or the category is not the organization's
+  /organizations/{org_id}/expenses/{expense_id}/receipt:
+    parameters:
+      - name: org_id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: expense_id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      summary: The receipt file, with its own content type
+      security:
+        - bearerAuth: []
+      responses:
+        "200":
+          description: The receipt bytes (inline, nosniff)
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "401":
+          description: Missing, invalid or expired token
+        "404":
+          description: No such expense for the caller, or no receipt attached
+    post:
+      summary: Attach the one receipt (raw body, the file's Content-Type); up to 10 MB inclusive
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: filename
+          in: query
+          required: false
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/pdf:
+            schema:
+              type: string
+              format: binary
+          image/jpeg:
+            schema:
+              type: string
+              format: binary
+          image/png:
+            schema:
+              type: string
+              format: binary
+          image/gif:
+            schema:
+              type: string
+              format: binary
+          image/webp:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: The expense with its receipt
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Expense"
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: The caller is a member who does not own the expense
+        "404":
+          description: Not found, or the caller is not a member
+        "409":
+          description: The expense is locked, or already has a receipt (which is kept)
+        "413":
+          description: The body is larger than 10 MB (10485760 bytes); nothing is stored
+        "415":
+          description: Not an image or PDF, or the bytes do not match the content type; nothing is stored
+    delete:
+      summary: Remove the receipt of a draft so another can be attached
+      security:
+        - bearerAuth: []
+      responses:
+        "204":
+          description: The receipt is gone
+        "401":
+          description: Missing, invalid or expired token
+        "403":
+          description: The caller is a member who does not own the expense
+        "404":
+          description: Not found, or the caller is not a member
+        "409":
+          description: The expense is locked
 components:
   schemas:
+    Category:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+    ExpenseInput:
+      type: object
+      required: [amount, date, merchant, category_id]
+      properties:
+        amount:
+          type: string
+          description: Decimal above 0 with at most two decimals
+        date:
+          type: string
+          format: date
+        merchant:
+          type: string
+          minLength: 1
+          maxLength: 200
+        category_id:
+          type: string
+          format: uuid
+        notes:
+          type: string
+          maxLength: 2000
+          default: ""
+    Receipt:
+      type: object
+      required: [filename, content_type, size_bytes]
+      properties:
+        filename:
+          type: string
+        content_type:
+          type: string
+        size_bytes:
+          type: integer
+    Expense:
+      type: object
+      required: [id, organization_id, owner_sub, amount, date, merchant, category_id, category, notes, status, returned, receipt, can_edit, is_owner]
+      properties:
+        id:
+          type: string
+        organization_id:
+          type: string
+        owner_sub:
+          type: string
+        amount:
+          type: string
+        date:
+          type: string
+          format: date
+        merchant:
+          type: string
+        category_id:
+          type: string
+        category:
+          type: string
+        notes:
+          type: string
+        status:
+          type: string
+          enum: [draft, submitted, approved]
+        returned:
+          type: object
+          nullable: true
+          properties:
+            by:
+              type: string
+            on:
+              type: string
+              format: date-time
+            reason:
+              type: string
+        receipt:
+          $ref: "#/components/schemas/Receipt"
+        can_edit:
+          type: boolean
+        is_owner:
+          type: boolean
     OrganizationCreate:
       type: object
       required: [name, currency]
