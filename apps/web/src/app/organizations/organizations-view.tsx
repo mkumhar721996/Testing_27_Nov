@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Icon } from "@/components/icon";
 import { CreateOrganizationForm } from "./create-organization-form";
@@ -127,6 +128,13 @@ export function OrganizationsView() {
                       )}
                     </div>
                   </div>
+                  <Link
+                    className="btn btn-secondary btn-sm"
+                    href={`/organizations/${org.id}/expenses`}
+                    aria-label={`Expenses in ${org.name}`}
+                  >
+                    Expenses
+                  </Link>
                 </li>
               ))}
             </ul>
