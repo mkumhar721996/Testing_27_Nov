@@ -1,14 +1,16 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/components/session-watcher", () => ({ SessionWatcher: () => null }));
-vi.mock("./organizations-view", () => ({ OrganizationsView: () => <h1>Organizations</h1> }));
 
 import OrganizationsPage from "./page";
 
+afterEach(() => vi.unstubAllGlobals());
+
 describe("Organizations page", () => {
-  it("shows the page title", () => {
+  it("shows the page title from the organizations view", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json([])));
     render(<OrganizationsPage />);
-    expect(screen.getByRole("heading", { name: "Organizations" })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { name: "Organizations" })).toBeInTheDocument();
   });
 });
