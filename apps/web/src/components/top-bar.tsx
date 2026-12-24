@@ -1,3 +1,4 @@
+import { NavLinks } from "./nav-links";
 import { SessionWatcher } from "./session-watcher";
 import { TopBarMenu } from "./top-bar-menu";
 
@@ -6,8 +7,10 @@ export function TopBar() {
     <header
       style={{
         display: "flex",
+        flexWrap: "wrap",
         alignItems: "center",
         justifyContent: "space-between",
+        gap: "var(--space-2) var(--space-3)",
         minHeight: "var(--header-height)",
         padding: "0 var(--page-gutter)",
         background: "var(--color-surface)",
@@ -20,6 +23,7 @@ export function TopBar() {
         </span>
         Organization
       </strong>
+      <NavLinks />
       <TopBarMenu />
       <SessionWatcher />
     </header>

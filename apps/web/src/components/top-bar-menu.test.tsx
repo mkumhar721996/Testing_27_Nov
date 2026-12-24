@@ -3,9 +3,16 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("./session-watcher", () => ({ SessionWatcher: () => null }));
 
+vi.mock("next/navigation", () => ({ usePathname: () => "/organizations" }));
+
 import { TopBar } from "./top-bar";
 
 describe("TopBar menu", () => {
+  it("shows the Reports link", () => {
+    render(<TopBar />);
+    expect(screen.getByRole("link", { name: "Reports" })).toBeInTheDocument();
+  });
+
   it("offers Sign out that leaves through the logout route", () => {
     render(<TopBar />);
     const button = screen.getByRole("button", { name: /account/i });

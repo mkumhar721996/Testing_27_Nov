@@ -11,4 +11,7 @@
 .signin-card h1 { margin: 0; font-size: var(--font-size-3xl); line-height: var(--line-height-tight); font-family: var(--font-family-heading); font-weight: var(--font-weight-heading); }
 .signin-card p { margin: 0; color: var(--color-fg-muted); }
 .signin-card .btn { width: 100%; justify-content: center; }
+.hdr-nav { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-right: auto; margin-left: var(--space-4); }
+.hdr-nav .btn { min-height: var(--control-height-lg); }
+.hdr-nav .btn[aria-current="page"] { background: var(--color-primary-soft); color: var(--color-primary-text); font-weight: var(--font-weight-semibold); }
 .signin-note { font-size: var(--font-size-sm); color: var(--color-fg-faint); }
